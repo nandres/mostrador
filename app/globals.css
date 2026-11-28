@@ -1,0 +1,179 @@
+@import "tailwindcss";
+
+/* Mostrador: el tablero de letras del local.
+   Fieltro negro plano recorrido por ranuras a paso fijo (8 px): son la grilla de renglones y la
+   única textura. Letras blancas como única tinta y un solo color vivo, el rojo de letra, para lo
+   que pide atención. Sin grises: lo secundario va en un juego más chico. Cuatro juegos de tamaño
+   fijos. Sin cromo de botones ni esquinas redondeadas: las palabras son los controles. */
+
+@theme {
+  --font-sans: var(--fuente-barlow), ui-sans-serif, system-ui, sans-serif;
+  --font-letra: var(--fuente-condensada), var(--fuente-barlow), ui-sans-serif, sans-serif;
+
+  --color-fieltro: #141516;
+  --color-fieltro-2: #1d1e20;
+  --color-ranura: #1a1b1d;
+  --color-marco: #34363a;
+  --color-letra: #f2efe6;
+  --color-vivo: #f4503a;
+
+  --spacing-ranura: 8px;
+}
+
+@layer base {
+  html {
+    background: var(--color-fieltro);
+    color: var(--color-letra);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 24px;
+    font-variant-numeric: tabular-nums lining-nums;
+    color-scheme: dark;
+    scrollbar-color: var(--color-marco) var(--color-fieltro);
+    accent-color: var(--color-vivo);
+    caret-color: var(--color-vivo);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--color-fieltro);
+    /* Las ranuras del fieltro: una línea cada 8 px. */
+    background-image: repeating-linear-gradient(to bottom, transparent 0 7px, var(--color-ranura) 7px 8px);
+  }
+
+  ::selection { background: var(--color-letra); color: var(--color-fieltro); }
+  :focus-visible { outline: 2px solid var(--color-vivo); outline-offset: 2px; }
+  a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.3em; }
+  ::placeholder { color: var(--color-letra); opacity: 0.72; }
+}
+
+/* ── Los cuatro juegos de letras (utilidades, para poder cambiarlos por ancho de pantalla) ── */
+@utility juego-chico {
+  font-family: var(--font-letra);
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 16px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+@utility juego-mediano {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: 16px;
+  line-height: 24px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+@utility juego-grande {
+  font-family: var(--font-letra);
+  font-weight: 600;
+  font-size: 24px;
+  line-height: 32px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+@utility juego-enorme {
+  font-family: var(--font-letra);
+  font-weight: 700;
+  font-size: 48px;
+  line-height: 48px;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+@layer components {
+  .vivo { color: var(--color-vivo); }
+
+  /* ── Una palabra es un control ───────────────────────────────────────────── */
+  /* Del juego mediano (16 px), en mayúsculas: un control es una palabra del tablero. */
+  .palabra {
+    font-family: var(--font-letra);
+    font-weight: 600;
+    font-size: 16px;
+    line-height: 24px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-letra);
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.35em;
+    transition: color 120ms ease-out;
+  }
+  .palabra:hover, .palabra[aria-current='page'] { color: var(--color-vivo); }
+  .palabra:active { transform: translateY(1px); }
+  .palabra:disabled { cursor: default; text-decoration-style: dotted; }
+  .palabra:disabled:hover { color: var(--color-letra); }
+  .palabra-grande { font-size: 24px; line-height: 32px; letter-spacing: 0.04em; text-underline-offset: 0.3em; }
+
+  /* ── El riel: cada acción del asistente es una clave ─────────────────────── */
+  .clave {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    padding: 3px 8px 1px;
+    border: 1px solid var(--color-letra);
+    font-family: var(--font-letra);
+    font-weight: 600;
+    font-size: 13px;
+    line-height: 16px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .clave[data-ok='false'] { color: var(--color-vivo); border-color: var(--color-vivo); }
+
+  /* ── Lista de precios: puntos guía entre el nombre y la cifra ────────────── */
+  .guia {
+    flex: 1 1 auto;
+    min-width: 16px;
+    margin: 0 8px 6px;
+    align-self: flex-end;
+    height: 2px;
+    background-image: radial-gradient(circle, var(--color-letra) 1px, transparent 1.2px);
+    background-size: 6px 2px;
+    background-repeat: repeat-x;
+  }
+
+  /* ── El calce: las cifras que la base fija de nuevo entran en la ranura una por una ── */
+  .calce { display: inline-flex; white-space: nowrap; }
+  .calce > span { display: inline-block; }
+  .calce-cae > span { animation: calce 260ms cubic-bezier(0.16, 1, 0.3, 1) backwards; animation-delay: calc(var(--i, 0) * 32ms); }
+
+  /* ── Campos de texto: una ranura abierta donde se escriben letras ────────── */
+  .ranura-campo {
+    width: 100%;
+    background: var(--color-fieltro-2);
+    color: var(--color-letra);
+    border: 0;
+    border-bottom: 1px solid var(--color-letra);
+    padding: 8px 12px;
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 24px;
+    border-radius: 0;
+  }
+  .ranura-campo:focus-visible { outline: 2px solid var(--color-vivo); outline-offset: 0; }
+
+  .filete { border-color: var(--color-marco); }
+}
+
+@keyframes calce {
+  0% { transform: translateY(-0.32em); }
+  70% { transform: translateY(0.05em); }
+  100% { transform: none; }
+}
+
+@keyframes escribiendo {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calce-cae > span { animation: none; }
+  .palabra { transition: none; }
+  .titila { animation: none !important; }
+}

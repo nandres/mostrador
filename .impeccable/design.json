@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-28T20:30:00.000Z",
+  "title": "Design System: Mostrador",
+  "extensions": {
+    "colorMeta": {
+      "vivo": { "role": "primary", "displayName": "Rojo de letra", "canonical": "#f4503a", "tonalRamp": ["#3a120c", "#6b1f15", "#a32e1f", "#d23f2c", "#f4503a", "#f77b6a", "#fbab9f", "#fde0db"] },
+      "fieltro": { "role": "neutral", "displayName": "Fieltro", "canonical": "#141516", "tonalRamp": ["#0a0b0b", "#141516", "#1d1e20", "#2a2b2e", "#34363a", "#55575c", "#8b8d91", "#c9cacc"] },
+      "fieltro-2": { "role": "neutral", "displayName": "Fieltro levantado", "canonical": "#1d1e20", "tonalRamp": ["#0a0b0b", "#141516", "#1d1e20", "#2a2b2e", "#34363a", "#55575c", "#8b8d91", "#c9cacc"] },
+      "ranura": { "role": "neutral", "displayName": "Ranura", "canonical": "#1a1b1d", "tonalRamp": ["#0a0b0b", "#141516", "#1a1b1d", "#2a2b2e", "#34363a", "#55575c", "#8b8d91", "#c9cacc"] },
+      "marco": { "role": "neutral", "displayName": "Marco", "canonical": "#34363a", "tonalRamp": ["#141516", "#1d1e20", "#2a2b2e", "#34363a", "#4a4c51", "#6f7277", "#a2a4a8", "#d6d7d9"] },
+      "letra": { "role": "neutral", "displayName": "Letra de plástico", "canonical": "#f2efe6", "tonalRamp": ["#2b2a26", "#4f4d46", "#77746b", "#a09d93", "#c4c1b8", "#dedbd2", "#f2efe6", "#fbfaf6"] },
+      "aparato": { "role": "neutral", "displayName": "Aparato", "canonical": "#050505", "tonalRamp": ["#050505", "#0e0e0e", "#1a1a1a", "#2a2a2a", "#3d3d3d", "#5c5c5c", "#8a8a8a", "#c2c2c2"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Juego enorme", "purpose": "El nombre del negocio en la cabecera y el total del pedido." },
+      "headline": { "displayName": "Juego grande", "purpose": "Nombres, renglones de la lista de precios, títulos de columna y la acción principal." },
+      "body": { "displayName": "Juego mediano", "purpose": "Mensajes y todo lo que se lee." },
+      "control": { "displayName": "Palabra", "purpose": "Los controles: palabras del tablero en mayúsculas condensadas." },
+      "label": { "displayName": "Juego chico", "purpose": "Rótulos, horas, estados y las claves del riel." }
+    },
+    "shadows": [
+      { "name": "aparato", "value": "0 24px 60px -20px rgba(0,0,0,0.8)", "purpose": "Solo el teléfono simulado en pantallas anchas: un objeto apoyado sobre el tablero." }
+    ],
+    "motion": [
+      { "name": "calce", "value": "260ms cubic-bezier(0.16, 1, 0.3, 1), 32ms entre dígitos", "purpose": "Las cifras que fija la base entran en la ranura dígito por dígito, solo cuando son nuevas." },
+      { "name": "palabra", "value": "color 120ms ease-out", "purpose": "La palabra que es control pasa a rojo bajo el puntero." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "lg", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Palabra",
+      "kind": "button",
+      "refersTo": "palabra",
+      "description": "Un control es una palabra del tablero: mayúsculas condensadas subrayadas que pasan a rojo.",
+      "html": "<button class=\"ds-palabra\" type=\"button\">Devolver al asistente</button>",
+      "css": ".ds-palabra { font-family: 'Barlow Condensed', 'Barlow', sans-serif; font-weight: 600; font-size: 16px; line-height: 24px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-letra, #f2efe6); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.35em; transition: color 120ms ease-out; } .ds-palabra:hover { color: var(--color-vivo, #f4503a); } .ds-palabra:focus-visible { outline: 2px solid var(--color-vivo, #f4503a); outline-offset: 2px; } .ds-palabra:active { transform: translateY(1px); }"
+    },
+    {
+      "name": "Acción principal",
+      "kind": "button",
+      "refersTo": "palabra",
+      "description": "La acción principal de la pantalla: la misma palabra en el juego grande.",
+      "html": "<button class=\"ds-palabra-grande\" type=\"button\">Tomar la conversación</button>",
+      "css": ".ds-palabra-grande { font-family: 'Barlow Condensed', 'Barlow', sans-serif; font-weight: 600; font-size: 24px; line-height: 32px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-letra, #f2efe6); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.3em; transition: color 120ms ease-out; } .ds-palabra-grande:hover { color: var(--color-vivo, #f4503a); } .ds-palabra-grande:focus-visible { outline: 2px solid var(--color-vivo, #f4503a); outline-offset: 2px; }"
+    },
+    {
+      "name": "Clave del riel",
+      "kind": "chip",
+      "refersTo": "clave",
+      "description": "Cada herramienta que el asistente le pidió a la base; en rojo si la base la rechazó.",
+      "html": "<span class=\"ds-clave\">Agregó 2 × Lomito árabe</span> <span class=\"ds-clave ds-clave-fallida\">No alcanzó el stock: quedan 25 metros</span>",
+      "css": ".ds-clave { display: inline-flex; align-items: center; min-height: 24px; padding: 3px 8px 1px; border: 1px solid var(--color-letra, #f2efe6); color: var(--color-letra, #f2efe6); font-family: 'Barlow Condensed', 'Barlow', sans-serif; font-weight: 600; font-size: 13px; line-height: 16px; letter-spacing: 0.06em; text-transform: uppercase; } .ds-clave-fallida { color: var(--color-vivo, #f4503a); border-color: var(--color-vivo, #f4503a); }"
+    },
+    {
+      "name": "Ranura abierta",
+      "kind": "input",
+      "refersTo": "campo",
+      "description": "Un campo de texto: fieltro levantado y una línea de letra abajo.",
+      "html": "<input class=\"ds-campo\" placeholder=\"Escribí un mensaje\" />",
+      "css": ".ds-campo { width: 100%; background: var(--color-fieltro-2, #1d1e20); color: var(--color-letra, #f2efe6); border: 0; border-bottom: 1px solid var(--color-letra, #f2efe6); padding: 8px 12px; font-family: 'Barlow', sans-serif; font-size: 16px; line-height: 24px; border-radius: 0; } .ds-campo::placeholder { color: var(--color-letra, #f2efe6); opacity: 0.72; } .ds-campo:focus-visible { outline: 2px solid var(--color-vivo, #f4503a); outline-offset: 0; }"
+    },
+    {
+      "name": "Renglón de precio",
+      "kind": "custom",
+      "refersTo": "renglon-elegido",
+      "description": "Un renglón de la lista de precios: cantidad × producto, puntos guía y el importe que fijó la base.",
+      "html": "<div class=\"ds-precio\"><span>2 × Lomito árabe</span><span class=\"ds-guia\"></span><span>56.000</span></div>",
+      "css": ".ds-precio { display: flex; align-items: flex-end; color: var(--color-letra, #f2efe6); font-family: 'Barlow Condensed', 'Barlow', sans-serif; font-weight: 600; font-size: 24px; line-height: 32px; letter-spacing: 0.02em; text-transform: uppercase; font-variant-numeric: tabular-nums; } .ds-guia { flex: 1 1 auto; min-width: 16px; margin: 0 8px 6px; height: 2px; background-image: radial-gradient(circle, var(--color-letra, #f2efe6) 1px, transparent 1.2px); background-size: 6px 2px; background-repeat: repeat-x; }"
+    },
+    {
+      "name": "Navegación",
+      "kind": "nav",
+      "refersTo": "palabra",
+      "description": "Palabras en fila; la página actual en rojo.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#\" aria-current=\"page\">Bandeja</a><a href=\"#\">Teléfono de prueba</a><a href=\"#\">Salir</a></nav>",
+      "css": ".ds-nav { display: flex; gap: 24px; } .ds-nav a { font-family: 'Barlow Condensed', 'Barlow', sans-serif; font-weight: 600; font-size: 16px; line-height: 24px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-letra, #f2efe6); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.35em; } .ds-nav a:hover, .ds-nav a[aria-current='page'] { color: var(--color-vivo, #f4503a); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "El tablero de letras",
+    "overview": "Mostrador toma su sistema del tablero de fieltro con letras blancas a presión que cuelga detrás del mostrador de una lomitería o de un copetín: una superficie negra recorrida por ranuras, donde el dueño calza a mano cada letra y cada precio. En la interfaz, lo que el negocio afirma (precios, stock, importes, totales, estados, números de pedido) está calzado en esas ranuras por la base de datos; lo que el asistente conversa corre aparte, en letra de lectura. La pantalla tiene que dejar ver esa diferencia sin explicarla.\n\nDel tablero se toma el sistema, no la textura: el fieltro es un color plano, las ranuras son líneas de 1 px a paso fijo que ordenan los renglones, y no hay grano, brillo ni sombras de adorno. La densidad es la de un tablero de precios: renglones parejos, puntos guía entre el nombre y la cifra, mayúsculas condensadas para todo lo que es rótulo o cifra. Los controles son palabras del mismo tablero, no botones con relleno.\n\nSe descartó explícitamente la bandeja de chat genérica (barra lateral, burbujas, tarjetas blancas) y cualquier cosa que imite a WhatsApp: es un asistente para WhatsApp, no WhatsApp.",
+    "keyCharacteristics": [
+      "Fieltro negro plano con ranuras cada 8 px; renglones de 24 px.",
+      "Letra blanca como única tinta; un solo color vivo, el rojo de letra.",
+      "Cuatro juegos de tamaño fijos (13, 16, 24 y 48 px), como los juegos de letras de un tablero.",
+      "Controles que son palabras subrayadas; sin esquinas redondeadas.",
+      "El calce: las cifras que fija la base entran en la ranura dígito por dígito."
+    ],
+    "rules": [
+      { "name": "The Un Solo Color Vivo Rule", "body": "El rojo es el único color que no es fieltro ni letra, y solo marca lo que pide atención o lo activo. Nada de verdes de «confirmado» ni azules de enlace.", "section": "colors" },
+      { "name": "The Sin Grises Rule", "body": "Lo secundario va en un juego más chico, nunca en una letra más clara. La única excepción es el texto de ejemplo de los campos (72 % de la letra), para que no se confunda con lo escrito.", "section": "colors" },
+      { "name": "The Cuatro Juegos Rule", "body": "Solo existen 13, 16, 24 y 48 px. La jerarquía la da el tamaño (y la posición), no el peso ni el color. Un quinto tamaño es un error.", "section": "typography" },
+      { "name": "The Ranura Rule", "body": "Ninguna medida vertical fuera de la ranura de 8 px: si algo no cae en la grilla, se corrige el componente, no la grilla.", "section": "layout" },
+      { "name": "The Plano Rule", "body": "Nada de texturas de fieltro, granos, brillos, biseles ni relieves: el tablero se toma como sistema, no como disfraz.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do calzar con el calce toda cifra que fija la base, y solo esas.",
+      "Do escribir los controles como palabras del tablero (16 px, mayúsculas condensadas, subrayadas) y la acción principal en el juego grande.",
+      "Do reservar el rojo (#f4503a) para lo que pide atención o lo activo.",
+      "Do apoyar cada medida vertical en la ranura de 8 px y los renglones en 24 px.",
+      "Do mostrar la constancia: cada cosa que hizo el asistente va en el riel, también lo que falló."
+    ],
+    "donts": [
+      "Don't usar grises para jerarquía: lo secundario va más chico, no más claro.",
+      "Don't agregar un quinto tamaño de letra, pesos para jerarquía ni texto en negrita dentro del cuerpo.",
+      "Don't dibujar texturas de fieltro, granos, brillos o relieves: el tablero es plano.",
+      "Don't redondear esquinas, salvo el aparato del teléfono.",
+      "Don't imitar a WhatsApp: ni su verde, ni sus burbujas, ni su fondo de chat, ni su logo.",
+      "Don't usar botones con relleno, íconos de glifo o emojis como controles."
+    ]
+  }
+}
