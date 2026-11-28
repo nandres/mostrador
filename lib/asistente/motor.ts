@@ -7,14 +7,15 @@
 //    con lo que dice la base, o la conversación pasa a una persona.
 //  · Si una persona toma la conversación en el medio, la respuesta no sale (lo decide la base).
 //  · Si el modelo falla, el cliente no queda hablando solo: se le avisa y pasa a una persona.
+//  · Cada turno queda anotado con el modelo que respondió, los tokens y lo que costó.
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { gs } from '../formato.ts';
 import { enterosEn, montosEn } from './cifras.ts';
 import { esGrave, hayProblemas, pedidoDeCorreccion, respuestaDeRespaldo, resumenDelControl, revisar, type Hechos } from './controles.ts';
 import { DEFINICIONES, ejecutar, montosDelPedido, TurnoInterrumpido, type Ejecucion } from './herramientas.ts';
-import { instrucciones, montosDeLasInstrucciones, type Horario, type Negocio } from './instrucciones.ts';
-import type { Llamada, MensajeModelo, Modelo, PedidoBase, ResultadoTurno } from './tipos.ts';
+import { estadoAhora, instruccionesFijas, montosDeLasInstrucciones, type Horario, type Negocio } from './instrucciones.ts';
+import { ModeloSeNego, type Llamada, type MensajeModelo, type Modelo, type PedidoBase, type ResultadoTurno } from './tipos.ts';
 
 export type OpcionesMotor = {
   db: SupabaseClient;
@@ -46,7 +47,7 @@ export async function atender(op: OpcionesMotor): Promise<ResultadoTurno[]> {
   return hechos;
 }
 
-type Cargado = { negocio: Negocio; horario: Horario | null; pedido: PedidoBase | null; historial: MensajeModelo[]; respaldo: number[]; cliente: string | null };
+type Cargado = { negocio: Negocio; horario: Horario | null; pedido: PedidoBase | null; historia: MensajeModelo[]; respaldo: number[]; cliente: string | null };
 
 async function cargar(op: OpcionesMotor, turno: string): Promise<Cargado> {
   const [neg, conv, msjs, ped, hor, acc] = await Promise.all([
@@ -63,11 +64,11 @@ async function cargar(op: OpcionesMotor, turno: string): Promise<Cargado> {
 
   const negocio = neg.data as unknown as Negocio;
   const pedido = (ped.data as { estado: string }).estado === 'sin_pedido' ? null : ped.data as PedidoBase;
-  const historial: MensajeModelo[] = [];
+  const historia: MensajeModelo[] = [];
   for (const m of [...(msjs.data ?? [])].reverse() as unknown as { autor: string; texto: string; miembros: { nombre: string } | null }[]) {
-    if (m.autor === 'cliente') historial.push({ rol: 'cliente', texto: m.texto });
-    else if (m.autor === 'asistente') historial.push({ rol: 'asistente', texto: m.texto });
-    else if (m.autor === 'persona') historial.push({ rol: 'asistente', texto: `(Escribió ${m.miembros?.nombre ?? 'una persona'}, del local) ${m.texto}` });
+    if (m.autor === 'cliente') historia.push({ rol: 'cliente', texto: m.texto });
+    else if (m.autor === 'asistente') historia.push({ rol: 'asistente', texto: m.texto });
+    else if (m.autor === 'persona') historia.push({ rol: 'asistente', texto: `(Escribió ${m.miembros?.nombre ?? 'una persona'}, del local) ${m.texto}` });
   }
   const respaldo = [
     ...montosDeLasInstrucciones(negocio),
@@ -75,7 +76,7 @@ async function cargar(op: OpcionesMotor, turno: string): Promise<Cargado> {
     ...(acc.data ?? []).flatMap(a => enterosEn(a.resultado)),
   ];
   const cliente = (conv.data as unknown as { clientes: { nombre: string | null } | null }).clientes?.nombre ?? null;
-  return { negocio, horario: hor.data as Horario, pedido, historial, respaldo, cliente };
+  return { negocio, horario: hor.data as Horario, pedido, historia, respaldo, cliente };
 }
 
 async function anotar(op: OpcionesMotor, turno: string, herramienta: string, entrada: unknown, ej: Pick<Ejecucion, 'ok' | 'paraModelo' | 'resumen'>) {
@@ -89,7 +90,10 @@ async function anotar(op: OpcionesMotor, turno: string, herramienta: string, ent
 async function unTurno(op: OpcionesMotor, turno: string): Promise<ResultadoTurno> {
   const reloj = new AbortController();
   const limite = setTimeout(() => reloj.abort(), op.limiteMs ?? 110_000);
-  const estado = { pasos: 0, entrada: 0, salida: 0, derivo: false, corregido: false };
+  const estado = {
+    pasos: 0, entrada: 0, salida: 0, cacheLectura: 0, cacheEscritura: 0, costo: 0,
+    derivo: false, corregido: false, modelo: op.modelo.nombre,
+  };
   const hechos: Hechos = { agrego: false, confirmado: false, respaldo: new Set() };
   let pedido: PedidoBase | null = null;
   const verPedido = () => pedido as PedidoBase | null;
@@ -99,8 +103,10 @@ async function unTurno(op: OpcionesMotor, turno: string): Promise<ResultadoTurno
     await op.db.rpc('cerrar_turno', {
       p_negocio: op.negocio, p_turno: turno, p_resultado: resultado,
       p_pasos: estado.pasos, p_tokens_entrada: estado.entrada, p_tokens_salida: estado.salida,
+      p_cache_lectura: estado.cacheLectura, p_cache_escritura: estado.cacheEscritura,
+      p_costo_usd: Number(estado.costo.toFixed(6)), p_modelo: estado.modelo,
     });
-    return { turno, resultado, texto, pasos: estado.pasos, corregido: estado.corregido };
+    return { turno, resultado, texto, pasos: estado.pasos, corregido: estado.corregido, modelo: estado.modelo, costoUsd: estado.costo };
   };
 
   const ejecutarUna = async (l: Llamada, vistas: Map<string, number>): Promise<Ejecucion> => {
@@ -125,13 +131,19 @@ async function unTurno(op: OpcionesMotor, turno: string): Promise<ResultadoTurno
   const correr = async (historial: MensajeModelo[], tope: number) => {
     const vistas = new Map<string, number>();
     for (let i = 0; i < tope; i++) {
-      const p = await op.modelo.paso(historial, DEFINICIONES, reloj.signal);
-      estado.pasos++; estado.entrada += p.tokensEntrada; estado.salida += p.tokensSalida;
+      const p = await op.modelo.paso(historial, DEFINICIONES, reloj.signal, op.conversacion);
+      estado.pasos++;
+      estado.entrada += p.uso?.entrada ?? p.tokensEntrada;
+      estado.salida += p.uso?.salida ?? p.tokensSalida;
+      estado.cacheLectura += p.uso?.cacheLectura ?? 0;
+      estado.cacheEscritura += p.uso?.cacheEscritura ?? 0;
+      estado.costo += p.uso?.costoUsd ?? 0;
+      if (p.modelo) estado.modelo = p.modelo;
       if (p.llamadas.length === 0) return p.texto;
-      historial.push({ rol: 'asistente', texto: p.texto, llamadas: p.llamadas });
+      historial.push({ rol: 'asistente', texto: p.texto, llamadas: p.llamadas, crudo: p.crudo });
       for (const l of p.llamadas) {
         const ej = await ejecutarUna(l, vistas);
-        historial.push({ rol: 'herramienta', id: l.id, nombre: l.nombre, resultado: JSON.stringify(ej.paraModelo) });
+        historial.push({ rol: 'herramienta', id: l.id, nombre: l.nombre, resultado: JSON.stringify(ej.paraModelo), error: !ej.ok });
       }
     }
     return '';
@@ -147,7 +159,12 @@ async function unTurno(op: OpcionesMotor, turno: string): Promise<ResultadoTurno
     const c = await cargar(op, turno);
     pedido = c.pedido;
     for (const m of c.respaldo) hechos.respaldo.add(m);
-    const historial: MensajeModelo[] = [{ rol: 'sistema', texto: instrucciones(c.negocio, c.horario, c.pedido, c.cliente) }, ...c.historial];
+    // Las instrucciones fijas primero (se pueden guardar en caché), después la historia y al final el estado de ahora.
+    const historial: MensajeModelo[] = [
+      { rol: 'sistema', texto: instruccionesFijas(c.negocio) },
+      ...c.historia,
+      { rol: 'estado', texto: estadoAhora(c.horario, c.pedido, c.cliente) },
+    ];
 
     let texto = await correr(historial, op.maxPasos ?? 8);
 
@@ -155,8 +172,7 @@ async function unTurno(op: OpcionesMotor, turno: string): Promise<ResultadoTurno
     const r1 = revisarAhora(texto);
     if (texto && hayProblemas(r1)) {
       estado.corregido = true;
-      historial.push({ rol: 'asistente', texto });
-      historial.push({ rol: 'cliente', texto: pedidoDeCorreccion(r1) });
+      historial.push({ rol: 'control', texto: pedidoDeCorreccion(r1), descartada: texto });
       const segundo = await correr(historial, 6);
       const r2 = segundo ? revisarAhora(segundo) : null;
       const bien = !!segundo && !!r2 && !hayProblemas(r2);
@@ -191,15 +207,23 @@ async function unTurno(op: OpcionesMotor, turno: string): Promise<ResultadoTurno
     return cerrar(estado.derivo ? 'derivo' : 'respondio', texto);
   } catch (e) {
     if (e instanceof TurnoInterrumpido) return cerrar('interrumpido', null);
-    console.error('[motor] turno con error:', e);
+    const seNego = e instanceof ModeloSeNego;
+    if (!seNego) console.error('[motor] turno con error:', e);
     // El cliente no queda hablando solo.
     try {
-      if (!estado.derivo) await op.db.rpc('pasar_a_persona', { p_negocio: op.negocio, p_turno: turno, p_motivo: 'El asistente tuvo un error al responder' });
+      if (!estado.derivo) {
+        await op.db.rpc('pasar_a_persona', {
+          p_negocio: op.negocio, p_turno: turno,
+          p_motivo: seNego ? 'El modelo no quiso responder este mensaje' : 'El asistente tuvo un error al responder',
+        });
+      }
       await op.db.rpc('registrar_respuesta', {
         p_negocio: op.negocio, p_turno: turno,
-        p_texto: 'Disculpá, tuve un problema para responderte. Ya le aviso a una persona del local para que te escriba por acá.',
+        p_texto: seNego
+          ? 'Eso no lo puedo responder yo. Ya le paso tu mensaje a una persona del local, que te va a escribir por acá.'
+          : 'Disculpá, tuve un problema para responderte. Ya le aviso a una persona del local para que te escriba por acá.',
       });
     } catch { /* si ni esto se puede, queda el turno con error para revisar */ }
-    return cerrar('error', null);
+    return cerrar(seNego ? 'derivo' : 'error', null);
   }
 }

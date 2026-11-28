@@ -83,6 +83,8 @@ function conPedido(p: PedidoBase, resumen: string, extra: Partial<Ejecucion> = {
 }
 
 const plural = (n: number, uno: string, varios: string) => (n === 1 ? `1 ${uno}` : `${n} ${varios}`);
+/** «25 metros», «1 bolsa». Igual que public.cant_unidad() en la base. */
+const cantUnidad = (n: number, u: string) => `${cant(n)} ${n === 1 ? u : u === 'unidad' ? 'unidades' : u === 'par' ? 'pares' : `${u}s`}`;
 const corto = (t: string, n = 48) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t);
 
 const texto = (max: number, descripcion: string) => z.string().trim().min(1).max(max).describe(descripcion);
@@ -114,7 +116,7 @@ export const HERRAMIENTAS = {
                 codigo: f.codigo,
                 producto: f.nombre,
                 precio: f.unidad === 'unidad' ? gs(f.precio) : `${gs(f.precio)} por ${f.unidad}`,
-                stock: f.stock === null ? undefined : Number(f.stock) === 0 ? 'sin stock' : `${cant(f.stock)} ${f.unidad}`,
+                stock: f.stock === null ? undefined : Number(f.stock) === 0 ? 'sin stock' : `quedan ${cantUnidad(Number(f.stock), f.unidad)}`,
               })),
             },
         resumen: `buscó «${corto(e.texto, 32)}» · ${filas.length === 0 ? 'sin resultados' : plural(filas.length, 'resultado', 'resultados')}`,
@@ -260,7 +262,7 @@ export const HERRAMIENTAS = {
     descripcion: 'Busca en lo que el negocio dejó escrito: formas de pago, demoras, garantía, factura, cambios, celíacos, etc. Si no hay nada, no lo inventes.',
     entrada: z.object({ pregunta: texto(120, 'Lo que preguntó el cliente, con sus palabras') }),
     async ejecutar(ctx, e) {
-      const r = await llamar<{ tema: string; respuesta: string }[]>(
+      const r = await llamar<{ tema: string; respuesta: string; puntaje: number }[]>(
         ctx, 'consultar_conocimiento', { p_negocio: ctx.negocio, p_texto: e.pregunta });
       if (!r.ok) return fallo(r, `no pudo consultar «${e.pregunta}»`);
       const filas = r.datos ?? [];
@@ -268,7 +270,11 @@ export const HERRAMIENTAS = {
         ok: true,
         paraModelo: filas.length === 0
           ? { respuestas: [], nota: 'No hay nada escrito sobre eso. No lo inventes: ofrecé pasar con una persona.' }
-          : { respuestas: filas.map(f => ({ tema: f.tema, respuesta: f.respuesta })) },
+          : {
+              // La búsqueda amplia acepta cualquier palabra de la pregunta: la relevancia dice si coincide de verdad.
+              respuestas: filas.map(f => ({ tema: f.tema, respuesta: f.respuesta, relevancia: f.puntaje >= 0.25 ? 'alta' : 'baja' })),
+              nota: 'Usá solo las respuestas que contestan lo que preguntó el cliente.',
+            },
         resumen: `consultó «${corto(e.pregunta, 32)}» · ${filas.length === 0 ? 'sin respuesta' : plural(filas.length, 'respuesta', 'respuestas')}`,
         montos: filas.flatMap(f => montosEn(f.respuesta)),
       };

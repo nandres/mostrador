@@ -64,7 +64,7 @@ export function pedidoDeCorreccion(r: Revision) {
   if (r.agregoSinAgregar) partes.push('dice que anotaste o agregaste productos, pero en este turno no llamaste a agregar_al_pedido: si el cliente pidió productos, agregalos ahora (una llamada por producto); si no, no digas que los agregaste');
   if (r.confirmoSinConfirmar) partes.push('dice que el pedido está confirmado, pero confirmar_pedido no lo confirmó: no lo digas hasta que devuelva el número');
   if (r.numerosAjenos.length) partes.push(`nombra el pedido ${r.numerosAjenos.join(', ')}, que no es el número que dio la base`);
-  return `[Control interno: esto no lo escribió el cliente.] Tu respuesta ${partes.join('; además, ')}. Corregí lo que haga falta con las herramientas y escribí la respuesta de nuevo.`;
+  return `Control de la respuesta: tu última respuesta no se mandó porque ${partes.join('; además, ')}. Corregí lo que haga falta con las herramientas y escribí la respuesta de nuevo.`;
 }
 
 /** Para el riel: qué se corrigió o qué se frenó. */
