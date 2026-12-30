@@ -3,10 +3,10 @@
 
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { modeloParaTurno } from '../lib/asistente/modelos.ts';
+import { modeloDelEntorno, modeloParaTurno } from '../lib/asistente/modelos.ts';
 import { conversacionNueva, opciones, PLANCHA, restaurar, rpc, rpcFalla, servidor } from './demo.ts';
 
-const ENTORNO = ['MOSTRADOR_MODELO', 'MOSTRADOR_TOPE_USD_MES', 'MOSTRADOR_TURNOS_IA_DIA'] as const;
+const ENTORNO = ['MOSTRADOR_MODELO', 'MOSTRADOR_TOPE_USD_MES', 'MOSTRADOR_TURNOS_IA_DIA', 'AI_GATEWAY_API_KEY', 'VERCEL_OIDC_TOKEN'] as const;
 const antes = Object.fromEntries(ENTORNO.map(k => [k, process.env[k]]));
 
 before(async () => {
@@ -59,4 +59,12 @@ test('con el tope diario de turnos con IA de la demo, también', opciones, async
   const segundo = await modeloParaTurno(servidor);
   assert.equal(segundo.modelo.nombre, 'sin-ia');
   assert.equal(segundo.motivo, 'tope_del_dia');
+});
+
+test('con MOSTRADOR_MODELO vacío, como lo deja .env.example, elige igual que sin definir', async () => {
+  delete process.env.AI_GATEWAY_API_KEY;
+  delete process.env.VERCEL_OIDC_TOKEN;
+  process.env.MOSTRADOR_MODELO = '';
+  assert.equal((await modeloParaTurno(servidor)).modelo.nombre, 'ollama:qwen3.5:9b');
+  assert.equal(modeloDelEntorno().nombre, 'ollama:qwen3.5:9b');
 });

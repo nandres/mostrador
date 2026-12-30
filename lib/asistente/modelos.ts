@@ -141,12 +141,12 @@ export type Eleccion = { modelo: Modelo; motivo: string | null };
 
 /**
  * El modelo de este turno. MOSTRADOR_MODELO elige el principal: «gateway:anthropic/claude-haiku-5.5»
- * (lo normal en producción), «ollama:qwen3.5:9b» (en la PC) o «sin-ia». Si no está definido, usa
- * el gateway cuando hay clave y Ollama cuando no.
+ * (lo normal en producción), «ollama:qwen3.5:9b» (en la PC) o «sin-ia». Si no está definido, o
+ * quedó vacío como en .env.example, usa el gateway cuando hay clave y Ollama cuando no.
  */
 export async function modeloParaTurno(db: SupabaseClient): Promise<Eleccion> {
   const hayClave = !!(process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN);
-  const elegido = process.env.MOSTRADOR_MODELO ?? (hayClave ? 'gateway:anthropic/claude-haiku-5.5' : 'ollama:qwen3.5:9b');
+  const elegido = process.env.MOSTRADOR_MODELO || (hayClave ? 'gateway:anthropic/claude-haiku-5.5' : 'ollama:qwen3.5:9b');
 
   if (elegido === 'sin-ia') return { modelo: modeloSinIA(), motivo: 'configurado' };
   if (elegido.startsWith('ollama:')) return { modelo: conRespaldo(modeloOllama(elegido.slice('ollama:'.length))), motivo: null };
@@ -170,7 +170,7 @@ export async function modeloParaTurno(db: SupabaseClient): Promise<Eleccion> {
 
 /** Para los scripts: el modelo que dice MOSTRADOR_MODELO, con el respaldo sin IA. */
 export function modeloDelEntorno(): Modelo {
-  const elegido = process.env.MOSTRADOR_MODELO ?? 'ollama:qwen3.5:9b';
+  const elegido = process.env.MOSTRADOR_MODELO || 'ollama:qwen3.5:9b';
   if (elegido === 'sin-ia') return modeloSinIA();
   if (elegido.startsWith('ollama:')) return conRespaldo(modeloOllama(elegido.slice('ollama:'.length)));
   if (elegido.startsWith('gateway:')) {
